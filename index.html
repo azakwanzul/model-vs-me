@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model vs Me · a fantasy football analytics project</title>
+<meta name="description" content="A statistics-first Fantasy Premier League model, tested all season against my own picks.">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=56">
+</head><body>
+<header class="top"><div class="w bar">
+ <a class="brand" href="#overview">Model vs Me</a>
+ <button class="menu" aria-expanded="false" aria-controls="tabs">Sections</button>
+ <nav id="tabs" aria-label="Sections">
+  <a href="#overview">Overview</a><a href="#math">Math</a><i></i><a href="#fpl">FPL</a><a href="#build">Build</a><i></i><a href="#players">Players</a><a href="#clubs">Clubs</a><i></i><a href="#regressions">Regressions</a><a href="#model">Model</a>
+ </nav>
+</div></header>
+
+<main class="w">
+
+<section id="overview" class="page">
+ <div class="hero">
+  <div><div class="eyebrow">Case study · Sports analytics · <span id="stamp"></span></div>
+  <h1>I built a model to beat me at fantasy football. <em id="verdict">It's losing.</em></h1></div>
+  <p class="lede">A statistics-first Fantasy Premier League team, tested all season against my own gut picks. What a probabilistic model gets right, where it falls short, and which popular ideas fail a proper test.</p>
+ </div>
+ <div class="meta"><div><span>Role</span><b>Solo, end to end</b></div><div><span>Stack</span><b>Python, NumPy, PuLP</b></div><div><span>Data</span><b>FPL API, bookmaker odds</b></div><div><span>Status</span><b>Live · updated weekly</b></div></div>
+ <div class="story" id="story"></div>
+ <div class="toggle" role="group" aria-label="Chart view"><button aria-pressed="true" data-m="gap">Gap to my team</button><button aria-pressed="false" data-m="week">Points each week</button><button aria-pressed="false" data-m="rank">Weekly rank (top %)</button></div>
+ <div class="chartbox"><div id="race"></div></div>
+ <div class="legend"><span><i class="sw" style="border-color:var(--cp)"></i>ClaudePro (model)</span><span><i class="sw" style="border-color:var(--ink)"></i>My team (me)</span><span class="racelines"><i class="sw dash" style="border-color:var(--fh)"></i>FreeHitter (ceiling)</span><span class="racelines"><i class="sw dash" style="border-color:var(--nl)"></i>NoLimit (no budget)</span><span id="avglegend"><i class="sw" style="border-color:var(--ink3);border-top-style:dotted"></i>FPL average</span></div>
+ <p class="note" id="racenote"></p>
+ <h3 class="sub" id="whyh">Why is the model losing?</h3>
+ <p class="mute">Each team's points split into five parts. <b>Picks</b> are the points the chosen players deserved from their chances: every match is replayed 4,000 times from both teams' expected goals and assists, and picks are the average. <b>Luck</b> is what they scored beyond that. <b>Captaincy</b> is the captain's extra points, <b>chips</b> are bench boost and triple captain, and <b>hits</b> are transfer costs.</p>
+ <div class="toggle" role="group" aria-label="Breakdown period"><button aria-pressed="true" data-p="all">Whole season</button><button aria-pressed="false" data-p="live">GW9 onward</button></div>
+ <div class="regwrap"><div id="waterfall"></div><div id="wfnote"></div></div>
+
+ <h3 class="sub">The maths, made simple</h3>
+ <p class="mute">Ten questions, each answered in plain words. Here are three.</p>
+ <div class="teaser" id="mteaser"></div>
+
+ <h3 class="sub">About this project</h3>
+ <div class="two"><div>
+  <p>I'm Adam. I like questions where the honest answer is a probability, and fantasy football is full of them: will he start, will he score, is a −4 hit worth it.</p>
+  <p>This started as a way to stop guessing. The rule I hold it to: an idea only goes into the model if it passes a test in two separate past seasons. Most ideas don't.</p>
+ </div><div class="card">
+  <div class="kv"><span>Skills shown</span><b>Forecasting, hypothesis testing, simulation, optimisation, data visualisation</b></div>
+  <div class="kv"><span>Scale</span><b><i id="np" style="font-style:normal"></i> players, 20 clubs, every gameweek since GW1</b></div>
+  <div class="kv" id="contactrow"><span>Contact</span><b class="links"></b></div>
+ </div></div>
+</section>
+
+<section id="math" class="page">
+ <div class="eyebrow">Math</div>
+ <div class="mhero"><div><h2>Ten questions, answered with maths</h2>
+ <p class="mute">You don't need to know any maths to read this page. Each question has an everyday comparison, then the answer. If you want the equations, open the box under each one. Nothing here picks a player.</p></div><div class="euler"><math display="block"><mrow><msup><mi>e</mi><mrow><mi>i</mi><mi>π</mi></mrow></msup><mo>+</mo><mn>1</mn><mo>=</mo><mn>0</mn></mrow></math></div></div>
+ <div class="jump mjump" id="mjump"></div>
+ <h3 class="part">Make better choices</h3>
+ <p class="mute">Questions you can use when picking a team.</p>
+ <article class="ex" id="ex21">
+  <h3 class="sub"><span class="num">1</span>When should I play my Triple Captain?</h3>
+  <div class="plain2"><div><b>Think of it like this</b><p>You're selling a bike and offers arrive one at a time. Say no, and that offer is gone. Early on you can be picky. Near the end you have to take what you can get.</p></div><div class="ans"><b>The answer</b><p id="f21"></p></div></div>
+  <div class="filters"><label>Season <select id="ps-s"></select></label></div><div id="ps-c"></div>
+  <details class="mathbox" data-n="21"><summary>Show me the real maths</summary><math display="block"><mrow><msub><mi>V</mi><mrow><mi>t</mi></mrow></msub><mo>=</mo><mi>𝔼</mi><mo>[</mo><mtext>max</mtext><mo>(</mo><msub><mi>X</mi><mrow><mi>t</mi></mrow></msub><mo>,</mo><msub><mi>V</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>)</mo><mo>]</mo></mrow></math><p class="mute">This is optimal stopping, solved backwards with Bellman's equation. It is the same problem as deciding when to cash in an American option. X is the best captain's forecast that week, and V is what waiting is still worth. The line for each season is learned only from the other four seasons, so the rule never sees the answers. Forecasts are for the week itself, before the deadline.</p><div id="x21"></div></details>
+ </article>
+ <article class="ex" id="ex1">
+  <h3 class="sub"><span class="num">2</span>What is an extra £1 million worth?</h3>
+  <div class="plain2"><div><b>Think of it like this</b><p>You have £100 for a party. Someone offers you £1 more. Is it worth much? That depends on what you could buy with it that you couldn't before.</p></div><div class="ans"><b>The answer</b><p id="f1"></p></div></div>
+  <div class="regwrap"><div><h4>Best possible team at each budget</h4><div id="s-curve"></div></div><div><h4>Points gained each week if a rule disappeared</h4><div id="s-rules"></div><p class="note">Every bar is the best team a computer can find with that one rule removed.</p></div></div>
+  <details class="mathbox" data-n="1"><summary>Show me the real maths</summary><math display="block"><mrow><mi>λ</mi><mo>=</mo><mfrac><mrow><mo>∂</mo><mtext>best points</mtext></mrow><mrow><mo>∂</mo><mtext>budget</mtext></mrow></mfrac></mrow></math><p class="mute">This is a shadow price, also called a Lagrange multiplier: how much the best answer improves when a limit is loosened slightly. The computer finds the best squad of 15 (starting eleven, captain counted twice, bench at 15%) using the model's average forecast for the next three gameweeks. The price comes from the dual of the linear program; the curve and the bars come from solving the whole-number problem again each time.</p><div id="x1"></div></details>
+ </article>
+ <article class="ex" id="ex3">
+  <h3 class="sub"><span class="num">3</span>Who should I captain when I'm losing?</h3>
+  <div class="plain2"><div><b>Think of it like this</b><p>You're behind in a race and you copy everything the leader does. You'll finish exactly as far behind as you started. To catch up, you have to do something different.</p></div><div class="ans"><b>The answer</b><p id="f3"></p></div></div>
+  <label class="mslide" style="margin-top:16px">It's the last week. I'm behind by <output id="n-out"></output> points<input type="range" id="n-d" min="0" max="10" value="4"></label><div class="grid2"><div><h4>My best plan (I'm behind)</h4><div id="n-me"></div></div><div><h4>The leader's best plan</h4><div id="n-riv"></div></div></div><div id="n-note"></div>
+  <details class="mathbox" data-n="3"><summary>Show me the real maths</summary><math display="block"><mrow><munder><mtext>max</mtext><mi>p</mi></munder><munder><mtext>min</mtext><mi>q</mi></munder><mspace width="1.2em"/><msup><mi>p</mi><mi>⊤</mi></msup><mi>W</mi><mi>q</mi></mrow></math><p class="mute">This is a Nash equilibrium: a pair of plans where neither side can do better by changing. The bars are how often to pick each captain, as if rolling a weighted dice, so the other side can't guess. W holds my chance of finishing ahead for each pair of captains, from the model's simulated scores for the next gameweek (a tie counts as half). It assumes both teams are the same apart from the captain, and both own all eight players.</p><div id="x3"></div></details>
+ </article>
+ <article class="ex" id="ex8">
+  <h3 class="sub"><span class="num">4</span>Does a hot streak carry on?</h3>
+  <div class="plain2"><div><b>Think of it like this</b><p>If it's sunny today, tomorrow is probably sunny too. But today's weather tells you nothing about a day next month. Is a player's form like that, and how quickly does it wear off?</p></div><div class="ans"><b>The answer</b><p id="f8"></p></div></div>
+  <label class="mslide" style="margin-top:16px">Look ahead <output id="mk-out">1</output> week(s)<input type="range" id="mk" min="1" max="10" value="1"></label><div class="tablewrap"><table class="tbl" id="m-markov"></table></div><p class="note">Read across: if a player had the week on the left, this is the chance of each kind of week later. Move the slider and every row becomes the same, which means the starting week no longer matters.</p>
+  <details class="mathbox" data-n="8"><summary>Show me the real maths</summary><math display="block"><mrow><mi>π</mi><mi>P</mi><mo>=</mo><mi>π</mi><mo>,</mo><mspace width="1.2em"/><msup><mi>P</mi><mi>k</mi></msup><mo>→</mo><mtext>every row the same</mtext></mrow></math><p class="mute">This is a Markov chain. Looking k weeks ahead means multiplying the table P by itself k times. Its largest eigenvalue is always 1. The second one says how much of the starting week is still remembered after each step.</p><div class="regwrap"><div id="m-markovnote"></div><div id="m-circle"></div></div></details>
+ </article>
+ <article class="ex" id="ex31">
+  <h3 class="sub"><span class="num">5</span>What do fantasy managers really pay for?</h3>
+  <div class="plain2"><div><b>Think of it like this</b><p>People pay more for a T-shirt with a famous logo, even when a plain one is just as good. Do fantasy managers do that with players?</p></div><div class="ans"><b>The answer</b><p id="f31"></p></div></div>
+  <div class="regwrap"><div><h4>How much more often he is picked</h4><div id="pd-o"></div></div><div><h4>How many more points he really scores</h4><div id="pd-p"></div></div></div><p class="note">Each bar changes one thing and keeps the others the same. Grey bars are too small to tell apart from zero.</p>
+  <details class="mathbox" data-n="31"><summary>Show me the real maths</summary><math display="block"><mrow><msub><mi>u</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>x</mi><mrow><mi>j</mi></mrow></msub><mi>β</mi><mo>−</mo><msub><mi>α</mi><mrow><mi>i</mi></mrow></msub><msub><mi>p</mi><mrow><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>ξ</mi><mrow><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><mspace width="1.2em"/><mi>𝔼</mi><mo>[</mo><mi>Z</mi><mi>ξ</mi><mo>]</mo><mo>=</mo><mn>0</mn></mrow></math><p class="mute">This is a Berry, Levinsohn and Pakes demand model, the standard tool for working out what shoppers value. Price is tricky because popular players get dearer, so price is predicted from the rivals on offer, not from the player's own demand. That step relies on judgement, so treat the price result as the least certain. Tastes for price were allowed to differ between managers, but the best fit found no difference.</p><div id="x31"></div></details>
+ </article>
+ <h3 class="part">Me against the model</h3>
+ <p class="mute">Who is ahead, and can anyone prove it yet?</p>
+ <article class="ex" id="ex2">
+  <h3 class="sub"><span class="num">6</span>Who will finish ahead, me or ClaudePro?</h3>
+  <div class="plain2"><div><b>Think of it like this</b><p>Two people walk down a road. Each week, each takes a step of random size. One is a little ahead. The further there is to go, the easier it is for the order to change.</p></div><div class="ans"><b>The answer</b><p id="f2"></p></div></div>
+  <div class="filters"><button class="btn" id="w-roll">Roll one possible future</button><button class="pclear" id="w-clear">Clear</button><span class="note" id="w-note" style="margin:0"></span></div><div id="w-fan"></div>
+  <details class="mathbox" data-n="2"><summary>Show me the real maths</summary><math display="block"><mrow><msub><mi>G</mi><mrow><mi>T</mi></mrow></msub><mo>=</mo><msub><mi>G</mi><mrow><mn>0</mn></mrow></msub><mo>+</mo><mi>μ</mi><mi>T</mi><mo>+</mo><mi>σ</mi><msub><mi>W</mi><mrow><mi>T</mi></mrow></msub><mo>,</mo><mspace width="1.2em"/><mi>μ</mi><mo>∼</mo><mi>N</mi><mo>(</mo><mi>m</mi><mo>,</mo><msup><mi>s</mi><mn>2</mn></msup><mo>)</mo></mrow></math><p class="mute">This is a random walk with drift, the same idea as Brownian motion (how dust moves in water). The weekly step size σ comes from the real weekly gaps so far. The true edge μ is not known, so it is drawn from a range: the gap with luck removed, pulled towards zero on the assumption that a real edge is rarely more than a few points a week. It assumes the rest of the season swings as much as it has so far.</p><div id="x2"></div></details>
+ </article>
+ <article class="ex" id="ex26">
+  <h3 class="sub"><span class="num">7</span>Am I really better than the model, or just lucky?</h3>
+  <div class="plain2"><div><b>Think of it like this</b><p>Someone says a coin is fair. You start with £1 and bet against it every week. If the coin really is fair, you shouldn't get rich. If you do, the coin was lying.</p></div><div class="ans"><b>The answer</b><p id="f26"></p></div></div>
+  <div class="regwrap"><div><h4>My £1 after each week</h4><div id="pe-c"></div></div><div><h4>False alarms if you check every week</h4><div id="pe-b"></div><div id="pe-n"></div></div></div>
+  <details class="mathbox" data-n="26"><summary>Show me the real maths</summary><math display="block"><mrow><msub><mi>E</mi><mrow><mi>t</mi></mrow></msub><mo>=</mo><mo>∫</mo><munder><mo>∏</mo><mrow><mi>s</mi><mo>≤</mo><mi>t</mi></mrow></munder><mfrac><mrow><msup><mi>e</mi><mrow><mi>λ</mi><msub><mi>D</mi><mrow><mi>s</mi></mrow></msub></mrow></msup></mrow><mrow><mtext>cosh</mtext><mo>(</mo><mi>λ</mi><msub><mi>D</mi><mrow><mi>s</mi></mrow></msub><mo>)</mo></mrow></mfrac><mi>d</mi><mi>π</mi><mo>(</mo><mi>λ</mi><mo>)</mo><mo>,</mo><mspace width="1.2em"/><mi>P</mi><mo>(</mo><mi>∃</mi><mi>t</mi><mo>:</mo><msub><mi>E</mi><mrow><mi>t</mi></mrow></msub><mo>≥</mo><mn>20</mn><mo>)</mo><mo>≤</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>20</mn></mrow></mfrac></mrow></math><p class="mute">This is an e-value, built from a martingale: a fair game where your expected money never changes. By Ville's inequality, a fair game turns £1 into £20 at most 1 time in 20, no matter how often you look. Ordinary p-values lose that promise if you keep checking. D is the weekly gap, and the fair game assumes the two scores could be swapped in any week. GW1 to GW8 of ClaudePro are a replay.</p><div id="x26"></div></details>
+ </article>
+ <h3 class="part">Clubs, managers and bookmakers</h3>
+ <p class="mute">What is really going on in football.</p>
+ <article class="ex" id="ex29">
+  <h3 class="sub"><span class="num">8</span>How strong is each club right now?</h3>
+  <div class="plain2"><div><b>Think of it like this</b><p>You're tracking a submarine you can't see. Each ping is a bit wrong. But by mixing every ping with where it was before, you can follow it closely.</p></div><div class="ans"><b>The answer</b><p id="f29"></p></div></div>
+  <div class="regwrap"><div><h4>Goals better than an average club</h4><div id="pk-f"></div></div><div><div class="filters" style="margin-top:0"><label>Follow a club <select id="pk-s"></select></label></div><div id="pk-c"></div><div id="pk-n"></div></div></div>
+  <details class="mathbox" data-n="29"><summary>Show me the real maths</summary><math display="block"><mrow><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>s</mi><mrow><mi>t</mi></mrow></msub><mo>+</mo><msub><mi>η</mi><mrow><mi>t</mi></mrow></msub><mo>,</mo><mspace width="1.2em"/><msub><mi>y</mi><mrow><mi>t</mi></mrow></msub><mo>=</mo><mi>h</mi><mo>+</mo><msub><mi>s</mi><mrow><mtext>home</mtext></mrow></msub><mo>−</mo><msub><mi>s</mi><mrow><mtext>away</mtext></mrow></msub><mo>+</mo><msub><mi>ε</mi><mrow><mi>t</mi></mrow></msub></mrow></math><p class="mute">This is a Kalman filter, the method that helped steer Apollo to the Moon. Strength s is hidden and drifts a little each week; the goal difference y is a noisy look at it. How fast strength drifts and how noisy a match is were estimated on 1993 to 2021, then tested on the five seasons after that. The bars show about 8-in-10 certainty.</p><div id="x29"></div></details>
+ </article>
+ <article class="ex" id="ex30">
+  <h3 class="sub"><span class="num">9</span>Does sacking the manager work?</h3>
+  <div class="plain2"><div><b>Think of it like this</b><p>You have the worst cold of your life, take a pill, and feel better three days later. Was it the pill? You were going to get better anyway.</p></div><div class="ans"><b>The answer</b><p id="f30"></p></div></div>
+  <div class="regwrap"><div id="pm-c"></div><div id="pm-n"></div></div>
+  <details class="mathbox" data-n="30"><summary>Show me the real maths</summary><math display="block"><mrow><mi>Y</mi><mo>−</mo><mi>𝔼</mi><mo>[</mo><mi>Y</mi><mo>|</mo><mi>X</mi><mo>]</mo><mo>=</mo><mi>θ</mi><mo>(</mo><mi>D</mi><mo>−</mo><mi>𝔼</mi><mo>[</mo><mi>D</mi><mo>|</mo><mi>X</mi><mo>]</mo><mo>)</mo><mo>+</mo><mi>ε</mi></mrow></math><p class="mute">This is double machine learning, from econometrics. One set of random forests predicts the result from everything known beforehand: recent form, the opponent, home or away. Another predicts how likely a club in that state is to have a new manager. Only what neither can explain is compared. The list is every mid-season departure in 2024-25 and 2025-26, so the numbers are small and a modest effect could still be hiding.</p><div id="x30"></div></details>
+ </article>
+ <article class="ex" id="ex32">
+  <h3 class="sub"><span class="num">10</span>Are the bookmakers' odds honest?</h3>
+  <div class="plain2"><div><b>Think of it like this</b><p>A shop's scales always read a little wrong, the same way every time. Once you know the pattern, you can correct every reading.</p></div><div class="ans"><b>The answer</b><p id="f32"></p></div></div>
+  <div class="regwrap"><div id="pq-c"></div><div id="pq-n"></div></div>
+  <details class="mathbox" data-n="32"><summary>Show me the real maths</summary><math display="block"><mrow><mfrac><mrow><mi>d</mi><mi>P</mi></mrow><mrow><mi>d</mi><mi>Q</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><msup><mi>q</mi><mrow><mi>θ</mi><mo>−</mo><mn>1</mn></mrow></msup></mrow><mrow><mo>∑</mo><msup><mi>q</mi><mrow><mi>θ</mi></mrow></msup></mrow></mfrac><mo>,</mo><mspace width="1.2em"/><mi>θ</mi><mo>=</mo><mn>1</mn><mtext> means honest odds</mtext></mrow></math><p class="mute">This is a change of measure, the idea behind Girsanov's theorem in finance: prices live in one world (Q) and real life in another (P), and one formula translates between them. Q is the average odds after removing the bookmaker's cut. The fit uses a single number θ.</p><div id="x32"></div></details>
+ </article>
+</section>
+
+<section id="fpl" class="page">
+ <div class="eyebrow">FPL</div>
+ <h2>The private league</h2>
+ <p class="mute">Four teams, scored the same way (points after transfer costs), counted from gameweek 1.</p>
+ <div class="tablewrap"><table class="tbl" id="league"></table></div>
+ <p class="note">vs FPL avg: points per week above the average manager. Typical week: median weekly rank as a share of all managers. Overall: current overall rank (only for my team; ClaudePro's official rank starts from GW9).</p>
+ <div id="livewk" hidden><h3 class="sub">Gameweek <span id="livegw"></span> so far</h3><div class="tablewrap"><table class="tbl" id="livetbl"></table></div><p class="note" id="livenote"></p></div>
+ <h3 class="sub">Week by week</h3>
+ <div class="toggle" role="group" aria-label="Table view" id="wkmode"><button aria-pressed="true" data-w="pts">Points</button><button aria-pressed="false" data-w="top">Rank (top %)</button></div>
+ <div class="tablewrap"><table class="tbl small" id="weekly"></table></div>
+ <p class="note" id="weeknote"></p>
+ <p class="note" id="swapnote"></p>
+ <h3 class="sub">Gameweek <span id="plangw"></span> plans</h3>
+ <p class="mute">All four can change until the deadline. The last version before it is the one that counts, and for my team this then shows the side I really played.</p>
+ <div class="three" id="plans"></div>
+</section>
+
+<section id="build" class="page">
+ <div class="eyebrow">Build</div>
+ <h2>Build a team, see what the model expects</h2>
+ <p class="mute">Pick 15 players under FPL rules (2 keepers, 5 defenders, 5 midfielders, 3 forwards, at most 3 from one club, within budget). The model picks the best eleven and the captain for gameweek <span id="bgw"></span>, unless you choose the captain yourself, and gives the expected points with a range from 400 simulated gameweeks.</p>
+ <div class="filters"><span class="mute">Start from</span><div class="toggle" id="bstart"></div><label>Budget £m <input type="number" id="bbudget" step="0.1" min="0" style="width:80px"></label></div>
+ <div class="bwrap">
+  <div><div id="bpitch" class="pitch"></div><div id="bstatus"></div></div>
+  <div><div id="bres"></div><div id="bhist"></div></div>
+ </div>
+ <h3 class="sub">Starting eleven and bench</h3>
+ <div class="tablewrap"><table class="tbl small" id="bxi"></table></div>
+ <h3 class="sub">Add players</h3>
+ <div class="filters">
+  <input type="search" id="bq" placeholder="Find a player" aria-label="Find a player">
+  <select id="bpos" aria-label="Position"><option value="ALL">All positions</option><option>GK</option><option>DEF</option><option>MID</option><option>FWD</option></select>
+  <select id="bclub" aria-label="Club"></select>
+  <label>Sort <select id="bsort"><option value="xp">Next gameweek</option><option value="xp3">Next three gameweeks</option><option value="value">Points per £m</option><option value="price">Price</option><option value="own">Ownership</option></select></label>
+ </div>
+ <div class="tablewrap"><table class="tbl small" id="blist"></table></div>
+ <p class="note">Expected points are the model's forecasts (<span id="bgw2"></span>) and already allow for the chance a player does not play. Your squad is saved in this browser only.</p>
+</section>
+
+<section id="players" class="page">
+ <div class="eyebrow">Players</div>
+ <h2>Every player, every number</h2>
+ <p class="mute">Season totals from the official API plus the model's forecast for the next gameweek and the next three. Click a column to sort, or a name for the player's week-by-week detail.</p>
+ <div class="filters">
+  <input id="q" type="search" placeholder="Search player" aria-label="Search player">
+  <select id="fpos" aria-label="Position"><option value="">All positions</option><option>GK</option><option>DEF</option><option>MID</option><option>FWD</option></select>
+  <select id="fclub" aria-label="Club"><option value="">All clubs</option></select>
+  <div class="toggle" role="group" aria-label="Column set" id="presets"><button aria-pressed="true" data-s="forecast">Forecast</button><button aria-pressed="false" data-s="attack">Attack</button><button aria-pressed="false" data-s="defence">Defence</button><button aria-pressed="false" data-s="value">Value</button><button aria-pressed="false" data-s="all">All</button></div>
+  <label class="rng">Min. minutes <input id="fmin" type="range" min="0" max="900" step="90" value="270"><output id="fminv">270</output></label>
+ </div>
+ <div class="tablewrap"><table class="tbl small sortable" id="ptable"></table></div>
+ <div class="pager"><button id="prev">Previous</button><span id="pinfo"></span><button id="next">Next</button></div>
+ <p class="note">xP = the model's expected points. xGI/90 = expected goals plus expected assists per 90 minutes. DC = defensive contributions. Pts/£m = points per million of price.</p>
+ <h3 class="sub" id="compare">Compare players</h3>
+ <p class="mute">Each axis is a percentile against players in the same position with at least 450 minutes, so 100 means best in that position. Pick up to three.</p>
+ <div class="filters">
+  <select id="rpos" aria-label="Position"><option>MID</option><option>FWD</option><option>DEF</option><option>GK</option></select>
+  <select id="r1" aria-label="Player 1"></select><select id="r2" aria-label="Player 2"></select><select id="r3" aria-label="Player 3"></select>
+ </div>
+ <div class="radarwrap"><div id="radarsvg"></div><div id="radartable"></div></div>
+</section>
+
+<section id="clubs" class="page">
+ <div class="eyebrow">Clubs</div>
+ <h2>Home and away, never mixed</h2>
+ <p class="mute">Teams behave differently at home and away, so every club number here is split by venue. Click any column to sort.</p>
+ <div class="tablewrap"><table class="tbl small sortable" id="ctable"></table></div>
+ <h3 class="sub">Next five fixtures</h3>
+ <p class="mute">Shade shows the official difficulty rating: green is easier, red is harder. Capitals mean home.</p>
+ <div class="tablewrap"><table class="tbl small fx" id="fxtable"></table></div>
+</section>
+
+<section id="regressions" class="page">
+ <div class="eyebrow">Regressions</div>
+ <h2>What actually predicts points?</h2>
+ <p class="mute">Ordinary least squares on this season's players. Choose what to compare. The slope's p-value says how likely a slope this steep would be if there were no real link.</p>
+ <div class="filters">
+  <input class="pfind" list="pnames" type="search" placeholder="Find a player" aria-label="Find a player" autocomplete="off"><button class="pclear" type="button">Clear</button>
+  <label>X <select id="rx"></select></label><label>Y <select id="ry"></select></label>
+  <select id="rgpos" aria-label="Position"><option value="">All positions</option><option>GK</option><option>DEF</option><option>MID</option><option>FWD</option></select>
+  <label class="rng">Min. minutes <input id="rmin" type="range" min="0" max="900" step="90" value="450"><output id="rminv">450</output></label>
+ </div>
+ <div class="regwrap"><div id="regsvg"></div><div id="regstats"></div></div>
+ <h3 class="sub">Multiple regression</h3>
+ <p class="mute">Add as many predictors as you like, choose a linear or log scale for each, and add interactions. Coefficients come with standard errors, p-values and a plain-English reading. Cross-validated R² shows whether extra terms really help or just fit noise.</p>
+ <div class="filters">
+  <label>Y <select id="my"></select></label>
+  <select id="myt" aria-label="Scale of Y"><option value="lin">linear</option><option value="log">log</option></select>
+  <select id="mpos" aria-label="Position"><option value="">All positions</option><option>GK</option><option>DEF</option><option>MID</option><option>FWD</option></select>
+  <label class="rng">Min. minutes <input id="mmin" type="range" min="0" max="900" step="90" value="450"><output id="mminv">450</output></label>
+ </div>
+ <div class="filters"><span class="lbl">Quick forms</span>
+  <div class="toggle" role="group" aria-label="Model form" id="mforms"><button data-f="linlin">Lin-lin</button><button data-f="loglog">Log-log</button><button data-f="linlog">Lin-log (log X)</button><button data-f="loglin">Log-lin (log Y)</button></div>
+ </div>
+ <div class="mx" id="mxlist"></div>
+ <div class="filters"><button class="pclear" id="madd" type="button">+ Add variable</button>
+  <label><input type="checkbox" id="mposfx"> Control for position</label>
+  <label><input type="checkbox" id="mstd"> Standardise X (z-scores)</label></div>
+ <div id="mints"></div>
+ <div class="regwrap"><div><div id="mplot"></div><p class="note">Actual against fitted values. Dots on the dashed line are predicted perfectly.</p></div><div id="mstats"></div></div>
+ <div class="tablewrap"><table class="tbl small" id="mcoef"></table></div>
+ <p class="note" id="mnote"></p>
+
+</section>
+
+<section id="model" class="page">
+ <div class="eyebrow">Model</div>
+ <h2>Every pick is a probability</h2>
+ <p class="mute">Points are split into two questions: will he play, and how much will he score if he does. Each answer is a separate model, fitted on two past seasons and tested on the current one before it touches a decision.</p>
+ <div class="pipe">
+  <div class="step"><div class="n">1</div><h4>Collect</h4><p>Match-by-match player data from the FPL API, plus bookmaker odds for every fixture.</p></div>
+  <div class="step"><div class="n">2</div><h4>Forecast</h4><p>P(plays) × expected points if he plays, with home and away kept separate.</p></div>
+  <div class="step"><div class="n">3</div><h4>Simulate</h4><p>Thousands of simulated gameweeks, so teammates and opponents move together.</p></div>
+  <div class="step"><div class="n">4</div><h4>Decide</h4><p>An optimiser plans transfers two weeks ahead, picks the captain, and decides when a −4 hit pays.</p></div>
+ </div>
+ <h3 class="sub">Is the model better than me, with luck removed?</h3>
+ <p class="mute">Season totals are mostly luck: one week's gap between two teams swings by about 18 points. So every week is replayed from the chances each team's players actually got (4,000 simulations of each match), and the two teams are compared on those deserved points, part by part. Each dot is the average weekly gap, ClaudePro minus my team; the line is its 95% range. A line crossing zero means no proven difference yet.</p>
+ <div class="toggle" role="group" aria-label="Scorecard period" id="scper"></div>
+ <div class="regwrap"><div id="scplot"></div><div id="scnote"></div></div>
+
+ <h3 class="sub">Are the forecasts any good?</h3>
+ <p class="mute">Every player forecast logged before the deadline in the scored gameweeks, against the points he actually got. Forecasts are grouped into bins; a perfect model sits on the diagonal.</p>
+ <div class="regwrap"><div id="calsvg"></div><div id="calstats"></div></div>
+ <h3 class="sub">Does it beat FPL's own forecast?</h3>
+ <p class="mute">FPL publishes its own expected points for every player. Both forecasts were saved before each deadline and scored on the same players.</p>
+ <div class="regwrap"><div class="tablewrap"><table class="tbl" id="acctable"></table></div><div id="accnote"></div></div>
+ <h3 class="sub">Most good ideas fail</h3>
+ <p class="mute">A rule only goes in if it holds up in both past seasons (p &lt; 0.05 in each). <span id="nfail"></span></p>
+ <div class="tests" id="tests"></div>
+ <details class="mathbox" style="margin-top:14px"><summary>Show the other <span id="nmore"></span> tests</summary><p class="mute">"Could detect" is the smallest gain a test would catch 8 times in 10. The smallest gain ever adopted was 0.022.</p><div class="tests" id="tests2"></div></details>
+ <h3 class="sub">Where the data comes from</h3>
+ <div class="two"><ul class="plain">
+   <li>Players, fixtures and points: the official Fantasy Premier League API. The live model learns from the last two seasons; older ones back to 2016-17 are used only for tests.</li>
+   <li>Results and bookmaker odds: football-data.co.uk, refreshed weekly.</li>
+   <li>ClaudePro's GW1 to 8 are a replay: what the model would have picked, using only what was known before each deadline.</li>
+   <li>Forecast checks start in GW11, when logging began.</li>
+   <li>Expected goals for 2016-17 to 2020-21 are estimates, built from Opta season totals.</li>
+  </ul>
+  <div class="card"><div class="kv"><span>Last data refresh</span><b id="built"></b></div><div class="kv"><span>Last finished gameweek</span><b class="lastgw"></b></div><div class="kv"><span>Forecast horizon</span><b id="horizon"></b></div><div class="kv"><span>Scored forecasts</span><b id="ncheck"></b></div></div></div>
+</section>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dname"><button class="x" id="dclose" aria-label="Close">×</button><div id="dbody"></div></aside>
+
+
+</main>
+<footer class="w"><span>Built in Python and plain JavaScript. Independent project, not affiliated with the Premier League.</span><span class="links"></span></footer>
+<div class="tip" id="tip"></div>
+<datalist id="pnames"></datalist>
+<script src="league.js?v=56"></script>
+<script src="app.js?v=56"></script>
+<script src="checks.js?v=56"></script>
+<script src="builder.js?v=56"></script>
+<script src="math.js?v=56"></script>
+</body></html>
