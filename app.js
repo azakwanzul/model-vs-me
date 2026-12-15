@@ -193,6 +193,9 @@ function renderFPL() {
       `<tr style="color:var(--ink2)"><td></td><td class="l"><i class="dot" style="background:${col('--ink3')}"></i>FPL average</td><td>${lv.avg}</td><td>${avgTot + lv.avg}</td><td></td></tr></tbody>`;
     $('#livenote').textContent = `Not final. Scores at ${new Date(lv.asof).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'})}, after transfer costs.${lv.todo.length ? ` Still to play: ${lv.todo.join(', ')}.` : ''} Every other number on this site stops at GW${D.last_gw}.`;
   }
+  const sb = lv && lv.subs ? lv.subs : D.subs; // substitutes for the newest gameweek: starters who did not play and who came on
+  $('#subsnote').textContent = sb && sb.rows.length ? `GW${sb.gw} substitutes (a starter who did not play is replaced by the first bench player who did; FreeHitter's and NoLimit's benches are in the model's forecast order): ` +
+    NAMES.map(k => sb.rows.filter(r => r.team === k).map(r => `${k} ${r.off} → ${r.on} (${r.pts})`).join(', ')).filter(Boolean).join('; ') + '.' : '';
   const P = D.plans, ORD = {GK: 0, DEF: 1, MID: 2, FWD: 3};
   $('#plangw').textContent = P.gw;
   $('#plans').innerHTML = P.teams.map(t => `<div class="card plan"><h4>${t.name}</h4><div class="mv">${t.move}</div>
