@@ -647,7 +647,7 @@ fetch('data.json', {cache: 'no-cache'}).then(r => r.json()).then(d => {
   D = d; D.players.forEach(prep);
   NAMES = ['ClaudePro', 'My team', 'FreeHitter', 'NoLimit'];
   T = Object.fromEntries(NAMES.map(n => [n, {...TEAMS[n], w: n === 'FreeHitter' || n === 'NoLimit' ? D.league[n] : D.league[n].map(r => r.total)}]));
-  $('#stamp').textContent = `updated after GW${D.last_gw}`;
+  $('#stamp').textContent = `updated after GW${D.last_gw}${D.provisional ? ' (bonus points provisional)' : ''}`;
   const L = [['github', 'GitHub'], ['linkedin', 'LinkedIn'], ['email', 'Email']].filter(([k]) => LINKS[k]).map(([k, l]) => `<a href="${k === 'email' ? 'mailto:' + LINKS[k] : LINKS[k]}">${l}</a>`).join(' · ');
   document.querySelectorAll('.links').forEach(e => e.innerHTML = L); if (!L) $('#contactrow').hidden = true;
   document.querySelectorAll('.lastgw').forEach(e => e.textContent = D.last_gw);
